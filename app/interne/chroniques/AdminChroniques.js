@@ -11,8 +11,8 @@ const emptyForm = {
   image_fr: "",
   image_uk: "",
   locale: {
-    fr: { title: "", dateLabel: "", body: "" },
-    en: { title: "", dateLabel: "", body: "" },
+    fr: { title: "", body: "" },
+    en: { title: "", body: "" },
   },
 };
 
@@ -25,6 +25,7 @@ export default function AdminChroniques() {
   const [editingUid, setEditingUid] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState({ fr: false, en: false });
 
   const isEditing = Boolean(editingUid);
 
@@ -98,18 +99,42 @@ export default function AdminChroniques() {
       locale: {
         fr: {
           title: post.locale?.fr?.title || "",
-          dateLabel: post.locale?.fr?.dateLabel || "",
           body: post.locale?.fr?.body || "",
         },
         en: {
           title: post.locale?.en?.title || "",
-          dateLabel: post.locale?.en?.dateLabel || "",
           body: post.locale?.en?.body || "",
         },
       },
     });
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function uploadImage(lang, event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploading((current) => ({ ...current, [lang]: true }));
+    setMessage("");
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("locale", lang);
+      const res = await fetch("/api/chroniques/upload", {
+        method: "POST",
+        body,
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        setMessage(data.error || "Upload impossible.");
+        return;
+      }
+      const field = lang === "fr" ? "image_fr" : "image_uk";
+      setForm((current) => ({ ...current, [field]: data.url }));
+    } finally {
+      setUploading((current) => ({ ...current, [lang]: false }));
+    }
   }
 
   async function save(event) {
@@ -204,7 +229,13 @@ export default function AdminChroniques() {
           <span className="font-semibold">Chroniques</span>{" "}
           <span className="font-light">interne</span>
         </p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/interne/news"
+            className="oswald uppercase text-sm px-4 py-2 border border-gray-300 rounded"
+          >
+            News
+          </Link>
           <button type="button" className="btn btn-blue" onClick={startCreate}>
             Nouvelle chronique
           </button>
@@ -268,18 +299,16 @@ export default function AdminChroniques() {
             <p className="oswald uppercase blue">
               {lang === "fr" ? "Version française" : "English version"}
             </p>
+            <label className="text-sm font-semibold">Image</label>
             <input
-              type="text"
-              value={lang === "fr" ? form.image_fr : form.image_uk}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  [lang === "fr" ? "image_fr" : "image_uk"]: event.target.value,
-                }))
-              }
-              placeholder="URL de l’image (laisser vide = pas d’image)"
-              className="rounded-md border border-gray-300 px-3 py-2"
+              type="file"
+              accept="image/*"
+              onChange={(event) => uploadImage(lang, event)}
+              disabled={uploading[lang]}
             />
+            {uploading[lang] && (
+              <p className="text-sm text-gray-500">Upload…</p>
+            )}
             {(lang === "fr" ? form.image_fr : form.image_uk) && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -298,19 +327,6 @@ export default function AdminChroniques() {
               placeholder="Titre"
               className="rounded-md border border-gray-300 px-3 py-2"
               required={lang === "fr"}
-            />
-            <input
-              type="text"
-              value={form.locale[lang].dateLabel}
-              onChange={(event) =>
-                updateLocale(lang, "dateLabel", event.target.value)
-              }
-              placeholder={
-                lang === "fr"
-                  ? "Lundi 7 septembre 2026"
-                  : "Monday 7 September 2026"
-              }
-              className="rounded-md border border-gray-300 px-3 py-2"
             />
             <textarea
               value={form.locale[lang].body}
@@ -347,7 +363,7 @@ export default function AdminChroniques() {
           >
             <div>
               <p className="text-xs text-gray-500">
-                {post.publishedAt} · {post.locale?.fr?.dateLabel}
+                {post.publishedAt}
               </p>
               <p className="mt-1 font-semibold">
                 {post.locale?.fr?.title || post.uid}
