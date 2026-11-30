@@ -10,6 +10,9 @@ if (!r2Hostname) r2Hostname = "pub-20578e3cf88147d88e00977f5d612a9d.r2.dev";
 
 const nextConfig = {
   reactStrictMode: false,
+  experimental: {
+    serverComponentsExternalPackages: ["@aws-sdk/client-s3"],
+  },
   webpack: (config, { dev }) => {
     // iCloud Drive breaks webpack's pack.gz rename cache
     if (dev) {
