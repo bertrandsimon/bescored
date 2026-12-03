@@ -204,7 +204,13 @@ export default function AdminChroniques() {
           <span className="font-semibold">Chroniques</span>{" "}
           <span className="font-light">interne</span>
         </p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/interne/news"
+            className="oswald uppercase text-sm px-4 py-2 border border-gray-300 rounded"
+          >
+            News
+          </Link>
           <button type="button" className="btn btn-blue" onClick={startCreate}>
             Nouvelle chronique
           </button>
